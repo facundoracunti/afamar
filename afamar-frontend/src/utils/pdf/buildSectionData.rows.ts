@@ -99,7 +99,11 @@ export function buildFabricationRows(raw: unknown, usdRate: number, useBudgetedM
   return result;
 }
 
-export function buildMaterialRows(materials: MaterialInForm[], usdRate: number, useBudgetedMeasures = false): MaterialPdfRow[] {
+export function buildMaterialRows(
+  materials: MaterialInForm[],
+  usdRate: number,
+  _useBudgetedMeasures = false,
+): MaterialPdfRow[] {
   const result: MaterialPdfRow[] = [];
   for (const src of materials) {
     const length = Number(src.length || 0);
@@ -108,14 +112,12 @@ export function buildMaterialRows(materials: MaterialInForm[], usdRate: number, 
     // Main material rows always show the current measured surface. Historical
     // m2_budgeted is reserved for the measurement-comparison columns.
     const m2 = length * width * quantity;
-    const budgetedM2 = Number((src as unknown as Record<string, unknown>).m2_budgeted);
-    const commercialM2 = useBudgetedMeasures && Number.isFinite(budgetedM2) ? budgetedM2 : m2;
     const currency: 'ARS' | 'USD' = src.currency === 'USD' ? 'USD' : 'ARS';
     const priceM2Ars = Number(src.price_m2 || 0);
     const priceM2Usd = Number(src.price_m2_usd || 0);
     const subtotalOriginal = currency === 'USD'
-      ? commercialM2 * priceM2Usd
-      : commercialM2 * priceM2Ars;
+      ? m2 * priceM2Usd
+      : m2 * priceM2Ars;
     const subtotalArs = currency === 'ARS' ? subtotalOriginal : usdRate > 0 ? subtotalOriginal * usdRate : 0;
     const subtotalUsd = currency === 'USD' ? subtotalOriginal : usdRate > 0 ? subtotalOriginal / usdRate : 0;
     const priceM2 = currency === 'USD' ? priceM2Usd : priceM2Ars;
@@ -125,10 +127,9 @@ export function buildMaterialRows(materials: MaterialInForm[], usdRate: number, 
       length_str: fmtMeasureUnit(length, 'm'),
       width_str: fmtMeasureUnit(width, 'm'),
       quantity: Number.isInteger(quantity) ? quantity : quantity,
-      m2_str: fmtNum(
-        Math.round((useBudgetedMeasures && Number.isFinite(budgetedM2) ? budgetedM2 : m2) * 100000000) / 100000000,
-        2,
-      ),
+      // The main OT table describes the current physical work. The original
+      // quoted surface remains available in COMPARATIVA DE MEDICIÓN.
+      m2_str: fmtNum(Math.round(m2 * 100000000) / 100000000, 2),
       price_m2_str: fmtMoney(priceM2),
       subtotal_str: fmtMoney(subtotalOriginal),
       currency,

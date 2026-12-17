@@ -380,7 +380,7 @@ def test_approved_work_order_pdf_uses_budgeted_surface_values():
     assert pdf["materials"][0]["m2_str"] == "0.60"
 
 
-def test_work_order_pdf_keeps_current_dimensions_and_switches_line_amounts_on_approval():
+def test_work_order_pdf_keeps_current_material_amounts_and_freezes_auxiliary_lines_until_approval():
     piece = {
         "name": "Cocina",
         "mainMaterial": {
@@ -443,7 +443,9 @@ def test_work_order_pdf_keeps_current_dimensions_and_switches_line_amounts_on_ap
     assert before["materials"][0]["length_str"] == "1 m"
     assert before["materials"][0]["width_str"] == "0.6 m"
     assert before["materials"][0]["m2_str"] == "0.60"
-    assert before["materials"][0]["subtotal_str"] == "229.00"
+    # Material rows describe the current physical surface. The original
+    # budgeted surface remains available in the measurement comparison.
+    assert before["materials"][0]["subtotal_str"] == "274.80"
     assert before["fabrication"][0]["length_str"] == "1 m"
     assert before["fabrication"][0]["width_str"] == "0.6 m"
     assert before["fabrication"][0]["price_str"] == "229.00"

@@ -95,7 +95,11 @@ def _parse_fabrication_details(raw, use_budgeted_measures: bool = False) -> list
     return result
 
 
-def _build_materials_pdf(main_materials: list, alternatives: list, use_budgeted_measures: bool = False) -> list[dict]:
+def _build_materials_pdf(
+    main_materials: list,
+    alternatives: list,
+    use_budgeted_measures: bool = False,
+) -> list[dict]:
     """Build material rows using the dimensions currently stored on the row.
 
     ``m2_budgeted`` belongs to the measurement comparison, not the visible
@@ -109,10 +113,8 @@ def _build_materials_pdf(main_materials: list, alternatives: list, use_budgeted_
         width = src.get("ancho") or src.get("width", 0) or 0
         quantity = src.get("cantidad") or src.get("quantity", 1) or 1
         m2 = length * width * quantity
-        budgeted_m2 = float(src.get("m2_budgeted")) if src.get("m2_budgeted") is not None else None
-        commercial_m2 = budgeted_m2 if use_budgeted_measures and budgeted_m2 is not None else m2
         price_m2 = src.get("precio_m2") or src.get("price_m2", 0) or 0
-        subtotal = commercial_m2 * price_m2
+        subtotal = m2 * price_m2
         result.append({
             "name": src.get("nombre") or src.get("name", ""),
             "color": src.get("color", ""),
@@ -155,7 +157,10 @@ def _parse_piece_list(raw) -> list[dict]:
     return parsed if isinstance(parsed, list) else []
 
 
-def _build_piece_materials_pdf(materials: list, use_budgeted_measures: bool = False) -> list[dict]:
+def _build_piece_materials_pdf(
+    materials: list,
+    use_budgeted_measures: bool = False,
+) -> list[dict]:
     """Build display rows for the OT piece cards.
 
     This mirrors the existing material row presentation but keeps the native
@@ -174,10 +179,6 @@ def _build_piece_materials_pdf(materials: list, use_budgeted_measures: bool = Fa
         # Piece cards show the current measured dimensions.  Historical
         # m2_budgeted is rendered only by the measurement comparison.
         m2 = length * width * quantity
-        budgeted_m2 = float(src.get("m2_budgeted")) if src.get("m2_budgeted") is not None else None
-        commercial_m2 = (
-            budgeted_m2 if use_budgeted_measures and budgeted_m2 is not None else m2
-        )
         result.append({
             "name": src.get("name") or src.get("nombre") or "",
             "color": src.get("color") or "",
@@ -186,7 +187,7 @@ def _build_piece_materials_pdf(materials: list, use_budgeted_measures: bool = Fa
             "quantity": int(quantity) if quantity.is_integer() else quantity,
             "m2_str": _fmt_m2(m2),
             "price_str": _fmt_money(price),
-            "subtotal_str": _fmt_money(commercial_m2 * price),
+            "subtotal_str": _fmt_money(m2 * price),
             "currency": currency,
         })
     return result

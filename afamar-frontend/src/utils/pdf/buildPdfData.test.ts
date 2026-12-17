@@ -301,7 +301,7 @@ describe('buildPdfData — structured pieces keep ARS/USD totals aligned', () =>
 });
 
 describe('buildPdfData — persisted work-order commercial totals', () => {
-  it('uses the persisted total and budgeted line snapshots, not current measurements', () => {
+  it('keeps persisted footer totals while material rows use current measurements', () => {
     const data = buildPdfData({
       ...pdfParams,
       document_type: 'work_order',
@@ -336,7 +336,44 @@ describe('buildPdfData — persisted work-order commercial totals', () => {
     expect(data.subtotal).toBe(200000);
     expect(data.total).toBe(249862);
     expect(data.balance_due).toBe(199862);
-    expect(data.materials[0].subtotal_ars).toBe(100000);
+    expect(data.materials[0].m2_str).toBe('8,00');
+    expect(data.materials[0].subtotal_ars).toBe(800000);
+  });
+
+  it('keeps the measured surface and current price aligned in an OT PDF', () => {
+    const data = buildPdfData({
+      ...pdfParams,
+      document_type: 'work_order',
+      usePersistedCommercialTotals: true,
+      form: makeForm({
+        number: 'A-000039',
+        usd_rate: 1690,
+        materials_data: [{
+          id: 1,
+          name: 'Blanco Norte',
+          currency: 'USD',
+          price_m2: 0,
+          price_m2_usd: 590,
+          length: 1.99,
+          width: 0.62,
+          quantity: 1,
+          m2_used: 0,
+          // The original quote was 0.882 m²; the real measurement is
+          // 1.2338 m² and must drive the visible material row.
+          m2_budgeted: 0.882,
+          is_alternative: false,
+        }],
+        include_measurement_comparison_in_pdf: true,
+      }),
+      overrides: {},
+    });
+
+    expect(data.materials[0].m2_str).toBe('1,23');
+    expect(data.materials[0].subtotal_usd).toBeCloseTo(727.94, 2);
+    const comparisonRow = data.measurement_comparison.find((row) => !row.is_section_header);
+    expect(comparisonRow?.m2_budgeted).toBeCloseTo(0.882, 6);
+    expect(comparisonRow?.m2_real).toBeCloseTo(1.2338, 6);
+    expect(comparisonRow?.subtotal_usd).toBeCloseTo(207.56, 2);
   });
 });
 
